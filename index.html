@@ -66,12 +66,14 @@
                 <button v-on:click="checkout()" v-bind:disabled="!canCheckout">Checkout</button>
                 <p v-if="orderSubmitted">Your order has been submitted. Thank you!</p>
                 <p v-if="errorMessage">{{ errorMessage }}</p>
+                <p></p>
             </div>
             
         </div>
         <script>
             const { createApp } = Vue;
             const SERVER_URL = "https://m01111112-xtra-class.onrender.com/"
+            //test
             createApp({
                 data() {
                     return {
