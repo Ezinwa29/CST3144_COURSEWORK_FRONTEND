@@ -23,10 +23,20 @@
                 <option value="price">Price</option>
                 <option value="space">Space(s)</option>
             </select>
+            
             <select v-model="sortOrder">
                 <option value="asc">Ascending</option>
                 <option value="desc">Descending</option>
             </select>
+
+            <select v-model="selectTeacher">
+                <option value="">Teachers</option>
+                <option v-for="teacher in teachers" :key="teacher._id" :value="teacher._id">
+                    {{teacher.firstName}} {{ teacher.lastName}}
+                </option>
+            </select>
+
+
             
             <div v-for="lesson in sortedLessons" :key="lesson.id">
                 <img v-bind:src="lesson.image.url" v-bind:alt="lesson.image.alt" />
@@ -71,7 +81,7 @@
                         orderSubmitted: false,
                         sortBy: "subject",
                         sortOrder: "asc",
-                        lessons: {},
+                        lessons: [],
                         
                     }
                 },
@@ -132,9 +142,9 @@
                     },
 
                     checkout(){
-                        this.orderSubmitted = true;
-                        this.cart=[];
-                        this.order = { name: "", phone: ""};
+                        this.orderSubmitted = true
+                        this.cart=[]
+                        this.order = { name: "", phone: ""}
                     },
                 }
             }).mount('#myApp');
