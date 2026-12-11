@@ -17,35 +17,35 @@
             </button>
 
             <div v-if="!showCart">
-            <select v-model="sortBy">
-                <option value="subject">Subject</option>
-                <option value="location">Location</option>
-                <option value="price">Price</option>
-                <option value="space">Space(s)</option>
-            </select>
-            
-            <select v-model="sortOrder">
-                <option value="asc">Ascending</option>
-                <option value="desc">Descending</option>
-            </select>
+                <select v-model="sortBy">
+                    <option value="subject">Subject</option>
+                    <option value="location">Location</option>
+                    <option value="price">Price</option>
+                    <option value="space">Space(s)</option>
+                </select>
+                
+                <select v-model="sortOrder">
+                    <option value="asc">Ascending</option>
+                    <option value="desc">Descending</option>
+                </select>
 
-            <select v-model="selectTeacher">
-                <option value="">Teachers</option>
-                <option v-for="teacher in teachers" :key="teacher._id" :value="teacher._id">
-                    {{teacher.firstName}} {{ teacher.lastName}}
-                </option>
-            </select>
+                <select v-model="selectTeacher">
+                    <option value="">Teachers</option>
+                    <option v-for="teacher in teachers" :key="teacher._id" :value="teacher._id">
+                        {{teacher.firstName}} {{ teacher.lastName}}
+                    </option>
+                </select>
 
-            <p v-if="errorMessage">{{ errorMessage}} </p>
-            
-            <div v-for="lesson in sortedLessons" :key="lesson._id">
-                <img v-bind:src="serverURL + '/' +  lesson.image.url" v-bind:alt="lesson.image.alt" width="100" />
-                <p><b>Subject:</b> {{ lesson.subject }}</p>
-                <p><b>Location:</b> {{ lesson.location }}</p>
-                <p><b>Price:</b> {{ lesson.price }}</p>
-                <p><b>Space(s):</b> {{lesson.space}}</p>
-                <button v-on:click="addToCart(lesson)" v-bind:disabled="!canAddToCart(lesson)">Add to Cart</button>
-            </div>
+                <p v-if="errorMessage">{{ errorMessage}} </p>
+                
+                <div v-for="lesson in sortedLessons" :key="lesson._id">
+                    <img v-bind:src="serverURL + '/' +  lesson.image.url" v-bind:alt="lesson.image.alt" width="100" />
+                    <p><b>Subject:</b> {{ lesson.subject }}</p>
+                    <p><b>Location:</b> {{ lesson.location }}</p>
+                    <p><b>Price:</b> {{ lesson.price }}</p>
+                    <p><b>Space(s):</b> {{lesson.space}}</p>
+                    <button v-on:click="addToCart(lesson)" v-bind:disabled="!canAddToCart(lesson)">Add to Cart</button>
+                </div>
             </div>
             
             <div v-else>
@@ -72,7 +72,7 @@
         </div>
         <script>
             const { createApp } = Vue;
-            const SERVER_URL = "https://m01111112-xtra-class.onrender.com/"
+            const SERVER_URL = "https://m01111112-xtra-class.onrender.com"
             //test
             createApp({
                 data() {
@@ -131,11 +131,15 @@
                         
                         const key = this.sortBy
                         const dir = this.sortOrder === "asc" ? 1 : -1
-                        return [...list].sort((a,b) => {
+                        const lessons = [...list].sort((a,b) => {
                             if (a[key] < b[key]) return -1 * dir
                             if (a[key] > b[key]) return 1 * dir
                             return 0
                         })
+
+                        console.log(lessons)
+
+                        return lessons;
                     }
 
                 },
