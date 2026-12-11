@@ -4,7 +4,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Coursework</title>
-        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fontawesome/4.7.0/css/font-awesome.min.css">
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
         <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
     </head>
     <body>
@@ -36,10 +36,10 @@
                 </option>
             </select>
 
-
+            <p v-if="errorMessage">{{ errorMessage}} </p>
             
-            <div v-for="lesson in sortedLessons" :key="lesson.id">
-                <img v-bind:src="lesson.image.url" v-bind:alt="lesson.image.alt" />
+            <div v-for="lesson in sortedLessons" :key="lesson._id">
+                <img v-bind:src="serverURL + '/' +  lesson.image.url" v-bind:alt="lesson.image.alt" width="100" />
                 <p><b>Subject:</b> {{ lesson.subject }}</p>
                 <p><b>Location:</b> {{ lesson.location }}</p>
                 <p><b>Price:</b> {{ lesson.price }}</p>
@@ -51,10 +51,10 @@
             <div v-else>
                 <h2>My Cart</h2>
                 <p v-if="cart.length === 0">Your cart is empty</p>
-                <div v-for="lesson in lessons" :key="lesson.id">
-                    <div v-if="lessonCount(lesson.id) > 0">
+                <div v-for="lesson in lessons" :key="lesson._id">
+                    <div v-if="lessonCount(lesson._id) > 0">
                         {{ lesson.subject }}, {{ lesson.location }}:
-                        {{ lessonCount (lesson.id) }} x {{ lesson.price }}
+                        {{ lessonCount (lesson._id) }} x {{ lesson.price }}
                         <button v-on:click="removeFromCart(lesson)" >Remove</button>
                     </div>
                 </div>
@@ -65,27 +65,44 @@
                 <p v-if="order.phone && !validPhone">Numbers only please.</p>
                 <button v-on:click="checkout()" v-bind:disabled="!canCheckout">Checkout</button>
                 <p v-if="orderSubmitted">Your order has been submitted. Thank you!</p>
+                <p v-if="errorMessage">{{ errorMessage }}</p>
             </div>
             
         </div>
         <script>
             const { createApp } = Vue;
-
+            const SERVER_URL = "http://localhost:3000"
             createApp({
                 data() {
                     return {
                         siteName: "After School Classes",
+                        serverURL: SERVER_URL,
                         cart: [],
                         showCart: false,
                         order: { name: "", phone: ""},
                         orderSubmitted: false,
+                        errorMessage: "",
                         sortBy: "subject",
                         sortOrder: "asc",
                         lessons: [],
+                        teachers: [],
+                        selectTeacher: "",
+                        teacherLessonIds: [],
                         
                     }
                 },
 
+                created() {
+                    this.getLessons()
+                    this.getTeachers()
+                },
+
+                watch: {
+                    selectTeacher() {
+                        this.getTeacherLessons()
+                    }
+                },
+                
                 computed: {
                     cartItemCount() {
                         return this.cart.length
@@ -104,9 +121,15 @@
                     },
 
                     sortedLessons() {
+                        let list = this.lessons
+                        if (this.selectTeacher){
+                            list = list.filter(lesson => 
+                                this.teacherLessonIds.includes(lesson._id))
+                        }
+                        
                         const key = this.sortBy
                         const dir = this.sortOrder === "asc" ? 1 : -1
-                        return [...this.lessons].sort((a,b) => {
+                        return [...list].sort((a,b) => {
                             if (a[key] < b[key]) return -1 * dir
                             if (a[key] > b[key]) return 1 * dir
                             return 0
@@ -116,8 +139,34 @@
                 },
 
                 methods: {
+
+                    async getLessons(){
+                        try {
+                            const response = await fetch(SERVER_URL + "/lessons")
+                            this.lessons = await response.json()
+                        } catch (error) {
+                            this.errorMessage = "Could not load lessons, is the server running?"
+                        }
+                    },
+
+                    async getTeachers() {
+                        const response = await fetch(SERVER_URL + "/teachers")
+                        this.teachers = await response.json()
+                    },
+
+                    async getTeacherLessons() {
+                    if (!this.selectTeacher) {
+                        this.teacherLessonIds = []
+                        return
+                    }
+                    const response = await fetch(SERVER_URL + "/teachers/" + this.selectTeacher + "/lessons")
+                    const teacherLessons = await response.json()
+                    this.teacherLessonIds = teacherLessons.map(lesson => lesson._id)
+                },
+                             
+                    
                     addToCart(lesson) {
-                        this.cart.push(lesson.id)
+                        this.cart.push(lesson._id)
                         lesson.space--
                     },
 
@@ -134,19 +183,47 @@
                         return this.cart.filter(item => item === id).length
                     },
                     
-                    removeFromCart(lesson) {const index = this.cart.indexOf(lesson.id)
+                    removeFromCart(lesson) {const index = this.cart.indexOf(lesson._id)
                         if (index > -1) {
                             this.cart.splice(index, 1)
                             lesson.space++
                         }
                     },
 
-                    checkout(){
+                    async checkout(){
+                        this.errorMessage = ""
+                    const newOrder = {
+                        name: this.order.name,
+                        phone: this.order.phone,
+                        lessonIDs: this.cart,
+                        spaces: this.cart.length
+                    }
+
+                    try {
+                        const orderResponse = await fetch(SERVER_URL + "/orders", {
+                            method: "POST",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify(newOrder)
+                        })
+                        if (!orderResponse.ok) throw new Error("Order failed")
+
+                        const lessonsInCart = this.lessons.filter(lesson => this.cart.includes(lesson._id))
+                        for (const lesson of lessonsInCart) {
+                            await fetch(SERVER_URL + "/lessons/" + lesson._id, {
+                                method: "PUT",
+                                headers: { "Content-Type": "application/json"},
+                                body: JSON.stringify({ space: lesson.space})
+                            })
+                        }
+                        
                         this.orderSubmitted = true
                         this.cart=[]
                         this.order = { name: "", phone: ""}
-                    },
-                }
+                    } catch (error) {
+                        this.errorMessage = "Something went wrong. Please try again."
+                    }
+                },
+              }
             }).mount('#myApp');
         </script>
     </body>
